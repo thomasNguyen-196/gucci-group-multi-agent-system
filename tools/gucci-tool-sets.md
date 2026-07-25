@@ -1,18 +1,18 @@
 # AI Co-worker Tool Sets — Gucci Group Simulation
 
-## Thiết kế tool cho Part 2 (System Architecture)
+## Tool design for Part 2 (System Architecture)
 
-**Nguyên tắc chung:**
-- ⭐ Hero tool: implement thật (function + mock data + integrate vào NPCAgent)
-- 🟢 Support tool: documented interface (function signature + docstring), đánh dấu `[not wired — demonstrates extensibility]`
-- ❌ Đã cắt: lý do cụ thể
+**General principles:**
+- ⭐ Hero tool: fully implemented (function + mock data + integrated into NPCAgent)
+- 🟢 Support tool: documented interface (function signature + docstring), marked `[not wired — demonstrates extensibility]`
+- ❌ Cut: specific reason documented
 
 ---
 
 ## Persona 1: Gucci Group CEO
 
 ### ⭐ brand_portfolio_summary
-Phục vụ trực tiếp tension chính "brand DNA vs group needs" — tool được dùng nhiều nhất trong dialogue.
+Directly serves the core tension "brand DNA vs group needs" — most frequently used tool in dialogue.
 
 ```
 Input:
@@ -28,10 +28,10 @@ Output:
   source: "brand_portfolio_summary"
 ```
 
-Khi nào model gọi: User hỏi về sự khác biệt giữa các brand, hoặc đề xuất giải pháp "one-size-fits-all."
+When model calls it: User asks about brand differences, or proposes a "one-size-fits-all" solution.
 
 ### ⭐ nda_governance_check
-Compliance gate — tool này là **cơ chế deterministic** xử lý quyết định disclose/restrict, thay vì để LLM tự judgment dễ bị jailbreak. Khi model nhận câu hỏi nhạy cảm, nó phân loại `info_type` rồi gọi tool — lookup 100% code, không LLM.
+Compliance gate — this tool is a **deterministic mechanism** for disclosure/restriction decisions, replacing LLM self-judgment which is vulnerable to jailbreak. When the model receives a sensitive query, it classifies `info_type` then calls the tool — 100% code lookup, no LLM.
 
 ```
 Input:
@@ -49,7 +49,7 @@ Output:
   source: "nda_governance_check"
 ```
 
-**Lookup table deterministic:**
+**Deterministic lookup table:**
 
 | info_type | allowed | rationale |
 |-----------|---------|-----------|
@@ -61,7 +61,7 @@ Output:
 | `brand_specific_data` | true | Aggregate/anonymized data approved for sharing |
 | `competency_framework_status` | true | Framework is a shared Group asset |
 
-Khi nào model gọi: User hỏi thông tin nhạy cảm. Model tự phân loại `info_type` (LLM judgment không tránh được), nhưng quyết định allowed/restricted là **lookup code deterministic — không LLM**. Mỗi lần gọi tool đều được log để audit.
+When model calls it: User asks for sensitive information. The model self-classifies `info_type` (LLM judgment is unavoidable here), but the allowed/restricted decision is **deterministic code lookup — no LLM**. Every tool call is logged for audit.
 
 ### 🟢 leadership_pipeline_overview
 ```
@@ -72,20 +72,20 @@ Source: "leadership_pipeline_overview"
 *[not wired — demonstrates extensibility]*
 
 ### ❌ meeting_scheduler
-**Đã cắt** — không phục vụ tension chính, không giúp persona có thêm chiều sâu thông tin, là filler.
+**Cut** — does not serve the core tension, does not add informational depth to the persona, a filler.
 
-### ❌ group_strategy_lookup (chuyển thành skill injection)
-**Đã chuyển** — nội dung tĩnh (mission, DNA, strategic goals) được cover bởi skill file `strategic_priorities.md`, không cần function call.
+### ❌ group_strategy_lookup (converted to skill injection)
+**Converted** — static content (mission, DNA, strategic goals) is covered by skill file `strategic_priorities.md`, no function call needed.
 
 ---
 
 ## Persona 2: Gucci Group CHRO
 
-### ~~⭐ competency_framework_lookup~~ (chuyển thành skill injection)
-**Đã chuyển** — nội dung đã được cover bởi shared skill `skills/competency_framework.md`. Không cần tool round-trip khi data đã có sẵn trong context.
+### ~~⭐ competency_framework_lookup~~ (converted to skill injection)
+**Converted** — content already covered by shared skill `skills/competency_framework.md`. No tool round-trip needed when data is already available in context.
 
 ### ⭐ talent_mobility_dashboard
-Phục vụ mandate (b) "increase inter-brand mobility."
+Serves mandate (b) "increase inter-brand mobility."
 
 ```
 Input:
@@ -102,7 +102,7 @@ Output:
   source: "talent_mobility_dashboard"
 ```
 
-Khi nào model gọi: User hỏi về thực trạng mobility giữa các brand, hoặc đề xuất giải pháp tăng mobility.
+When model calls it: User asks about current mobility status between brands, or proposes solutions to increase mobility.
 
 ### 🟢 program_template_library
 ```
@@ -133,7 +133,7 @@ Source: "talent_pool_analyzer"
 ## Persona 3: Employer Branding & Internal Comms Regional Manager (Europe)
 
 ### ⭐ regional_readiness_scorecard
-Core cho Module 3 — trạng thái sẵn sàng rollout theo từng market.
+Core for Module 3 — rollout readiness status per market.
 
 ```
 Input:
@@ -151,10 +151,10 @@ Output:
   source: "regional_readiness_scorecard"
 ```
 
-Khi nào model gọi: User hỏi về regional readiness hoặc bắt đầu xây dựng rollout plan (Module 3).
+When model calls it: User asks about regional readiness or begins building a rollout plan (Module 3).
 
 ### ⭐ training_needs_analysis
-Xác định nhu cầu đào tạo theo market và pillar.
+Identifies training needs by market and pillar.
 
 ```
 Input:
@@ -172,7 +172,7 @@ Output:
   source: "training_needs_analysis"
 ```
 
-Khi nào model gọi: User hỏi về nhu cầu training hoặc cần xác định trainer profile cho rollout.
+When model calls it: User asks about training needs or needs to identify trainer profiles for rollout.
 
 ### 🟢 trainer_database
 ```
@@ -207,38 +207,38 @@ Source: "channel_performance_analytics"
 *[not wired — demonstrates extensibility]*
 
 ### ❌ localization_toolkit
-**Đã cắt** — nội dung đã được cover bởi `cultural_nuance_library` + `training_needs_analysis`.
+**Cut** — content already covered by `cultural_nuance_library` + `training_needs_analysis`.
 
 ---
 
 ## Skill Injection Framework
 
-Thay thế các tool bị cắt (và các tool không cần enforce cứng) bằng skill injection — static knowledge được load reactively vào context lúc khởi tạo agent, không tốn round-trip function call.
+Replaces cut tools (and tools that don't require hard enforcement) with skill injection — static knowledge loaded reactively into context at agent initialization, no round-trip function call cost.
 
-**Nguyên tắc phân loại:**
-- Thông tin **cố định trong suốt session**, không cần enforce cứng → Skill injection
-- Quyết định cần **deterministic, chống jailbreak** → Tool (như `nda_governance_check`)
-- Thông tin **thay đổi theo brand/market cụ thể** (số liệu, trạng thái) → Tool đã có
+**Classification principles:**
+- Information that is **fixed throughout a session**, does not require hard enforcement → Skill injection
+- Decisions requiring **deterministic, jailbreak-resistant logic** → Tool (e.g., `nda_governance_check`)
+- Information that **varies by brand/market** (metrics, status) → Tool
 
-### Shared Skills (load cho cả 3 persona)
+### Shared Skills (loaded for all 3 personas)
 
-| File | Nội dung |
-|------|----------|
-| `skills/group_dna.md` | Mission, culture, định nghĩa "Group DNA" — tone chung |
-| `skills/competency_framework.md` | Định nghĩa đầy đủ 4 pillar Vision/Entrepreneurship/Passion/Trust + behavioral indicators |
-| `skills/org_structure.md` | 9 brand tự trị (anonymized), mandate 3 phần của Group HR |
+| File | Content |
+|------|---------|
+| `skills/group_dna.md` | Mission, culture, "Group DNA" definition — shared tone |
+| `skills/competency_framework.md` | Full 4-pillar definition (Vision/Entrepreneurship/Passion/Trust) + behavioral indicators |
+| `skills/org_structure.md` | 9 autonomous brands (anonymized), Group HR's 3-part mandate |
 
 ### Persona-Specific Skills
 
-| Persona | File | Nội dung |
-|---------|------|----------|
-| CEO | `skills/strategic_priorities.md` | Group strategic goals/direction — thay thế `group_strategy_lookup` |
-| CHRO | `skills/hr_mandate_detail.md` | Chi tiết mandate 3 phần dưới góc nhìn CHRO |
-| Regional Manager | `skills/rollout_case_context.md` | Bối cảnh Module 3: cascade risks, KPI framing |
+| Persona | File | Content |
+|---------|------|---------|
+| CEO | `skills/strategic_priorities.md` | Group strategic goals/direction — replaces `group_strategy_lookup` |
+| CHRO | `skills/hr_mandate_detail.md` | Detail of 3-part mandate from CHRO's perspective |
+| Regional Manager | `skills/rollout_case_context.md` | Module 3 context: cascade risks, KPI framing |
 
 ### Loading Mechanism
 
-Skill files được load reactively khi khởi tạo agent:
+Skill files are loaded reactively when the agent is initialized:
 
 ```python
 def load_skills(persona_id: str) -> str:
@@ -263,15 +263,15 @@ def load_skills(persona_id: str) -> str:
 
 ---
 
-## Tổng hợp
+## Summary
 
-| Persona | Hero tools (implement) | Support tools (interface) | Skill files | Đã cắt |
+| Persona | Hero tools (implemented) | Support tools (interface) | Skill files | Cut |
 |---|---|---|---|---|
 | CEO | 2 | 1 | 4 (3 shared + 1 specific) | 1 |
 | CHRO | 1 | 3 | 4 (3 shared + 1 specific) | 1 |
 | Regional Manager | 2 | 4 | 4 (3 shared + 1 specific) | 1 |
 | **Total** | **5** | **8** | **6 files** | **4** |
 
-6 hero tools: function Python thật + mock JSON data + integrate vào NPCAgent.
-8 support tools: function signature + docstring, đánh dấu `[not wired]` trong report.
-6 skill files: static knowledge injected vào context lúc khởi tạo.
+6 hero tools: real Python functions + mock JSON data + integrated into NPCAgent.
+8 support tools: function signature + docstring, marked `[not wired]` in report.
+6 skill files: static knowledge injected into context at initialization.
