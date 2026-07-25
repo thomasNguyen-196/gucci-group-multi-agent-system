@@ -1,6 +1,11 @@
 # OS
 .DS_Store
 Thumbs.db
+*.tmp
+.AppleDouble
+.LSOverride
+Icon?
+._*
 
 # Editor
 .vscode/
@@ -8,15 +13,32 @@ Thumbs.db
 *.swp
 *.swo
 
+# Python
+**/__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+gucci-sim/.venv/
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
 # Environment
-.env
-.env.local
+.env*
+!.env.example
 
 # Logs
 *.log
 
 # Node (if ever used)
 node_modules/
+
+# Office temporary files
+~$*.doc*
 
 # OpenCode tooling
 AGENTS.md
