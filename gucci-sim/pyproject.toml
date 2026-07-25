@@ -1,0 +1,23 @@
+[project]
+name = "gucci-sim"
+version = "0.1.0"
+description = "Gucci Group Simulation — CEO Prototype (Part 4)"
+requires-python = ">=3.11"
+dependencies = [
+    "langgraph>=0.4.0",
+    "chromadb>=0.6.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.34.0",
+    "python-dotenv>=1.0.0",
+    "requests>=2.32.0",
+    "httpx>=0.28.0",
+    "openai>=1.60.0",
+    "pydantic>=2.0.0",
+]
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
