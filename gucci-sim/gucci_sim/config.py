@@ -37,6 +37,8 @@ OLLAMA_EMBED_MODEL = os.getenv("OLLAMA_EMBED_MODEL", "qwen3-embedding:0.6b")
 LLM_API_KEY = os.getenv("LLM_API_KEY", "")
 LLM_BASE_URL = os.getenv("LLM_BASE_URL", "https://api.openai.com/v1")
 LLM_CHAT_MODEL = os.getenv("LLM_CHAT_MODEL", "gpt-4o-mini")
+LLM_REASONING_API_KEY = os.getenv("LLM_REASONING_API_KEY", "")
+LLM_REASONING_BASE_URL = os.getenv("LLM_REASONING_BASE_URL", "")
 LLM_REASONING_MODEL = os.getenv("LLM_REASONING_MODEL", "")
 
 COMPACTION_THRESHOLD = float(os.getenv("COMPACTION_THRESHOLD", "0.70"))
