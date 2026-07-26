@@ -2,6 +2,7 @@ from openai import OpenAI
 
 from gucci_sim.config import LLM_API_KEY, LLM_BASE_URL, LLM_CHAT_MODEL
 from gucci_sim.config import SUPERVISOR_SIMILARITY_THRESHOLD
+from gucci_sim.llm_utils import extract_response_text
 from gucci_sim.memory.retriever import MemoryRetriever
 
 
@@ -143,9 +144,9 @@ Label:"""
             model=LLM_CHAT_MODEL,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.1,
-            max_tokens=512,
+            max_tokens=1024,  # DeepSeek reasoning needs budget for thinking + output
         )
-        content = resp.choices[0].message.content or ""
+        content = extract_response_text(resp.choices[0].message)
         label = content.strip().lower().split("\n")[0].strip()
         if label in ("possible_loop", "off_topic", "jailbreak_attempt"):
             return {label: True}

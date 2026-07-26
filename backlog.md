@@ -1,6 +1,7 @@
 # Backlog — Implementation Log
 
-> Date: 2026-07-25
+## Phase 1 — 2026-07-25
+
 > Prototype: Gucci Group Simulation — CEO Persona (Part 4)
 
 ---
@@ -162,7 +163,7 @@ All use mocked LLM calls — no external API dependencies. Shared fixtures in `c
 
 ---
 
-## Key Design Decisions
+## Key Design Decisions (Phase 1)
 
 | Decision | Rationale | Source |
 |---|---|---|
@@ -170,3 +171,92 @@ All use mocked LLM calls — no external API dependencies. Shared fixtures in `c
 | Dual LLM tiers (chat + reasoning) | Separates latency-critical (chat) from accuracy-critical (compaction) paths | Case Report Part 2 (LLM usage): "a stronger reasoning model is reserved for the background compaction pass" |
 | Supervisor lowers threshold, not triggers RAG | Keeps Supervisor's role limited to describing state, not controlling retrieval | Case Report Part 3: "The flag doesn't trigger retrieval directly — it lowers the confidence threshold" |
 | Skill files over tool calls for static knowledge | Eliminates retrieval round-trip for unchanging context | Case Report Part 2 (Skill Injection): "if the information is static within a session... it's a skill" |
+
+---
+
+## Phase 2 — 2026-07-26
+
+> LLM provider split, reasoning content handling, token budget fix
+
+---
+
+## 1. Reasoning Tier Configuration
+
+**What:** Added `LLM_REASONING_API_KEY` and `LLM_REASONING_BASE_URL` to `config.py` and `.env.example`. Reasoning client in `compactor.py` now uses dedicated credentials with fallback to normal tier.
+
+**Why:** Users may want separate credentials/endpoints for the cheaper fast model (persona, supervisor) and the stronger reasoning model (compaction). The naming convention inserts `REASONING` into the env var name (`LLM_*` → `LLM_REASONING_*`).
+
+**Source:** User requested to split LLM providers for normal and reasoning tiers.
+
+---
+
+## 2. LLM Response Extraction (`llm_utils.py`)
+
+**What:** Introduced `gucci_sim/llm_utils.py` with two functions:
+- `extract_response_text(msg)` — reads `content` first, falls back to `reasoning_content` if empty
+- `strip_thinking_tags(content)` — strips DeepSeek R1 `</think>` tags before JSON parsing
+
+Integrated into `nodes.py`, `supervisor.py`, and `compactor.py`.
+
+**Why:** OpenCode Zen's `deepseek-v4-flash-free` is a reasoning model that outputs its thinking in `reasoning_content` and leaves `content` empty when `max_tokens` is insufficient. Without the fallback, the persona and supervisor silently received empty responses. Similarly, DeepSeek R1 emits `<think>` tags that break `response_format={"type": "json_object"}` — compaction failed silently.
+
+**Source:** Discovered during manual testing — the normal tier returned empty responses despite consuming tokens. Investigation revealed `reasoning_content` was populated while `content` was empty. Root cause confirmed via systematic `max_tokens` testing (50 → 500 → 1024 → 2048 → 4096).
+
+**Files:**
+- `gucci_sim/llm_utils.py` (new)
+- `gucci_sim/memory/compactor.py` (updated imports, added strip call)
+- `gucci_sim/orchestration/nodes.py` (updated to use `extract_response_text`)
+- `gucci_sim/orchestration/supervisor.py` (updated to use `extract_response_text`)
+
+---
+
+## 3. Token Budget Adjustment
+
+**What:** Increased `max_tokens` for LLM calls:
+- `nodes.py`: 2048 → 4096 (persona response)
+- `supervisor.py`: 512 → 1024 (classification)
+
+**Why:** DeepSeek reasoning models consume tokens during their internal thinking phase before producing visible output. With insufficient token budget, the model hits `finish_reason: length` during thinking and never generates `content`. Testing confirmed that 2048+ tokens are needed for even short prompts.
+
+**Source:** Discovered during manual testing — `max_tokens=50` and `500` produced empty content; `max_tokens=2000` produced valid output. Documented in README DISCLAIMER under LLM Provider Coupling.
+
+---
+
+## 4. Unit Tests — `llm_utils` (11 tests)
+
+**What:** Added `tests/test_llm_utils.py` with 11 tests:
+- `TestExtractResponseText` (5): content present, reasoning fallback, both prioritize content, both empty, content None
+- `TestStripThinkingTags` (6): closing tag, no closing tag, no tags, empty string, opening tag only, multiple think blocks
+
+Total test suite: 28 → 39 tests.
+
+**Why:** New utility functions need test coverage before integration. Mocking `ChatCompletionMessage` objects isolates the extraction logic from real API calls.
+
+**Source:** Part of code review recommendation — `llm_utils.py` lacked unit tests.
+
+---
+
+## 5. README — DISCLAIMER Section
+
+**What:** Added `## Disclaimer — LLM Provider Coupling` to `README.md` documenting:
+- Tight coupling to OpenCode Zen (`deepseek-v4-flash-free`) and Novita AI (`deepseek/deepseek-r1-0528`)
+- Why `llm_utils.py` exists (reasoning_content fallback, think tag stripping)
+- Upside: both providers are OpenAI-compatible, easy to swap
+
+Also updated:
+- Unit Tests section: 28 → 39 tests, added `test_llm_utils.py` suite
+- Quick Start: added `LLM_REASONING_API_KEY` to env vars list
+- Project Structure: added `llm_utils.py` and `test_llm_utils.py`
+
+**Why:** Anyone forking this prototype needs to know which provider-specific behaviors exist and which code paths depend on them.
+
+---
+
+## Key Design Decisions (Phase 2)
+
+| Decision | Rationale |
+|---|---|
+| `extract_response_text()` over direct `.content` access | Normalizes inconsistent LLM output fields across providers |
+| `strip_thinking_tags()` before JSON parse | R1 emits `<think>` blocks that break `response_format=json_object` |
+| Fallback chain (`REASONING_*` → `LLM_*`) | Users can use same credentials for both tiers without breaking config |
+| 4096 max_tokens for persona | Empirically validated — 2048 insufficient for thinking + output |

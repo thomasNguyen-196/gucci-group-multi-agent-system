@@ -3,13 +3,19 @@ import json
 from openai import OpenAI
 
 from gucci_sim.config import (
-    LLM_API_KEY, LLM_BASE_URL, LLM_CHAT_MODEL, LLM_REASONING_MODEL,
+    LLM_API_KEY, LLM_BASE_URL,
+    LLM_REASONING_API_KEY, LLM_REASONING_BASE_URL, LLM_REASONING_MODEL,
+    LLM_CHAT_MODEL,
     COMPACTION_THRESHOLD, CONTEXT_LIMIT, RESERVED_OUTPUT, SAFETY_BUFFER,
 )
+from gucci_sim.llm_utils import extract_response_text, strip_thinking_tags
 
 
 def _get_reasoning_client():
-    return OpenAI(api_key=LLM_API_KEY, base_url=LLM_BASE_URL)
+    return OpenAI(
+        api_key=LLM_REASONING_API_KEY or LLM_API_KEY,
+        base_url=LLM_REASONING_BASE_URL or LLM_BASE_URL,
+    )
 
 
 def _estimate_tokens(text: str) -> int:
@@ -64,7 +70,8 @@ JSON:"""
             max_tokens=1024,
             response_format={"type": "json_object"},
         )
-        content = resp.choices[0].message.content or "{}"
+        content = extract_response_text(resp.choices[0].message) or "{}"
+        content = strip_thinking_tags(content)
         return json.loads(content)
     except Exception:
         return None

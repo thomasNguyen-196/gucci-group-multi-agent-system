@@ -4,6 +4,7 @@ from openai import OpenAI
 
 from gucci_sim.config import LLM_API_KEY, LLM_BASE_URL, LLM_CHAT_MODEL
 from gucci_sim.agents.base_agent import NPCAgent
+from gucci_sim.llm_utils import extract_response_text
 from gucci_sim.memory.retriever import MemoryRetriever
 from gucci_sim.memory.compactor import should_compact, compact_conversation, apply_compaction
 from gucci_sim.orchestration.context import prune_messages
@@ -65,12 +66,12 @@ def build_persona_node(agent: NPCAgent, memory: MemoryRetriever | None = None):
             model=LLM_CHAT_MODEL,
             messages=messages,
             temperature=0.7,
-            max_tokens=2048,
+            max_tokens=4096,  # DeepSeek reasoning needs budget for thinking + output
             **kwargs,
         )
 
         choice = resp.choices[0]
-        content = choice.message.content or ""
+        content = extract_response_text(choice.message)
         state["response"] = content
 
         assistant_msg = {"role": "assistant", "content": content or None}
